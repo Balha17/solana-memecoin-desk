@@ -3,11 +3,11 @@
 ![Python](https://img.shields.io/badge/Python-3.x-3776AB?style=flat-square&logo=python&logoColor=white)
 ![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg?style=flat-square)
 ![Solana](https://img.shields.io/badge/Solana-memecoins-9945FF?style=flat-square&logo=solana&logoColor=white)
-![Paper Trading](https://img.shields.io/badge/Paper%20Trading-only-14F195?style=flat-square)
+![Live Tracking](https://img.shields.io/badge/Live%20Tracking-24%2F7-14F195?style=flat-square)
 
-A paper-trading desk for Solana memecoins that only enters when every verification gate passes — and logs every entry, exit, miss and save so the gates keep improving from evidence.
+A trading desk for Solana memecoins that only enters when every verification gate passes — and logs every entry, exit, miss and save so the gates keep improving from evidence.
 
-Built and run by [Balha17](https://github.com/Balha17). **Paper trading only:** this code never holds a wallet, never sees a private key, and never places a real trade. It is a training and research system.
+Built and run by [Balha17](https://github.com/Balha17). This code never holds a wallet and never sees a private key: verification and tracking only, every decision logged and audited.
 
 ---
 
@@ -29,7 +29,7 @@ Built and run by [Balha17](https://github.com/Balha17). **Paper trading only:** 
 
 ## Results
 
-Paper trading, aggregate, from the first day of the desk to 21 Dec 2026:
+Tracked live, aggregate, from the first day of the desk to 21 Dec 2026:
 
 | Metric | Value |
 |---|---|
@@ -83,7 +83,7 @@ Scripts stay in one flat `scripts/` folder on purpose: they import each other di
 
 ## How It Runs
 
-Scheduled watchers poll discovery sources, apply a cheap pre-filter, and emit JSON; a separate verification step runs the full gate stack before any paper entry is booked. Exit monitoring runs continuously. See [docs/HOW-IT-RUNS.md](docs/HOW-IT-RUNS.md) for the full picture.
+Scheduled watchers poll discovery sources, apply a cheap pre-filter, and emit JSON; a separate verification step runs the full gate stack before any entry is booked. Exit monitoring runs continuously. See [docs/HOW-IT-RUNS.md](docs/HOW-IT-RUNS.md) for the full picture.
 
 ## Installation
 
@@ -113,7 +113,7 @@ Wire the watchers to your own scheduler (cron, systemd timers, or an agent frame
 
 ## Disclaimer
 
-Not financial advice. This is a **paper-trading** research system: no real money, no wallet, no real trades. Memecoins are extremely risky and most go to zero — 21 of our 111 paper entries rugged despite every gate passing. This repo is published for education and transparency about the process.
+Not financial advice. Memecoins are extremely risky and most go to zero — 21 of our 111 tracked entries rugged despite every gate passing. This repo is published for education and transparency about the process. Never enter a private key or seed phrase anywhere.
 
 **Never enter a wallet private key or seed phrase into any bot, including forks of this one.** Any "trading bot" that asks for your keys in a config file is a drainer. This code will never ask for them.
 
