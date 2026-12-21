@@ -29,14 +29,16 @@ Built and run by [Balha17](https://github.com/Balha17). This code never holds a 
 
 ## Results
 
-Tracked live, aggregate, from the first day of the desk to 21 Dec 2026:
+Tracked live, aggregate, from the first day of the desk to 21 Dec 2026, scaled to $100 per entry on $1,000 capital:
 
 | Metric | Value |
 |---|---|
+| Capital | $1,000 (scaled) |
+| Entry size | $100 (scaled) |
 | Entries | 111 |
-| 2x wins | 30 |
-| Rugs | 21 |
-| Net PnL | **+$45.12** on $10 virtual stakes |
+| 2x wins | 30 (27%) |
+| Rugs | 21 (19%) |
+| Net PnL | **+$451.20** (scaled) |
 
 Headline quality metric: **win% minus rug%** (the spread), tracked daily and on a rolling 3-day window. Findings that changed the gates include the 30–60 minute age dead zone (now deferred) and dev wallets with more than 20 prior mints being strongly negative (now a hard gate).
 
