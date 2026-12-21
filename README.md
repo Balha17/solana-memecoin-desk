@@ -1,0 +1,134 @@
+# Solana Memecoin Desk
+
+![Python](https://img.shields.io/badge/Python-3.x-3776AB?style=flat-square&logo=python&logoColor=white)
+![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg?style=flat-square)
+![Solana](https://img.shields.io/badge/Solana-memecoins-9945FF?style=flat-square&logo=solana&logoColor=white)
+![Paper Trading](https://img.shields.io/badge/Paper%20Trading-only-14F195?style=flat-square)
+
+A paper-trading desk for Solana memecoins that only enters when every verification gate passes — and logs every entry, exit, miss and save so the gates keep improving from evidence.
+
+Built and run by [Balha17](https://github.com/Balha17). **Paper trading only:** this code never holds a wallet, never sees a private key, and never places a real trade. It is a training and research system.
+
+---
+
+## Features
+
+- **Verification gate stack** — a candidate must pass *every* gate to enter:
+  - **Market band:** market cap inside a defined band, minimum liquidity and 1h volume, minimum holder count, average-trade-size floor (dust filter).
+  - **Concentration:** ex-pool Top20 and Top10 holder-share caps, cross-checked across multiple sources with on-chain arbitration; Bubblemaps cluster cap, unindexed = skip.
+  - **Insiders & snipers:** insider-held supply cap; sniper and bundler shares computed DIY from on-chain signatures.
+  - **Dev history:** dev-held supply cap plus a hard cap on the dev's prior mint count (**devMints rule**) — serial launchers are blocked and their outcomes tracked.
+  - **Liquidity safety:** main-pool LP burned or locked, no mint/freeze authority, no danger flags.
+  - **Tape & age rules:** holders and liquidity rising together, dump/rollover guards, very fresh tokens deferred, and the **30–60 minute age dead zone deferred** to a recheck after 60 minutes (0 wins in 12 entries in our data).
+- **Migration listener** — a WebSocket listener wakes verification the moment a pump.fun token graduates, instead of waiting for the next poll.
+- **Cheap script-side discovery** — pollers filter DexScreener / GeckoTerminal / Jupiter / Anaxer / Defined feeds and only wake the verifier on a plausible candidate. When sources disagree, the authoritative check decides: figures are never averaged and the friendlier number is never picked.
+- **Portfolio rules** — max two concurrent positions, second slot only for a candidate passing 100% of gates; sell 100% at 2x; -40% stop; early exit on dump prints or holders + liquidity falling together; no revenge trade after a rug; no same-day re-entry after a dump/stop exit.
+- **Confidence scoring** — a 0–100 score from gate margins recorded at entry (instrumentation only; it does not affect live decisions), plus shadow position sizing and shadow open-exit tracking.
+- **Learning loop** — every entry, exit, miss and save is logged in a structured ledger and audited nightly. Gate-blocked candidates have their outcomes tracked and reviewed after 10 cases; tightening is proposed only for buckets with enough evidence — one measured fix at a time.
+- **Exit monitoring** — price polling plus a WebSocket daemon watching the pool's SOL vault reserve, so a liquidity removal is caught on-chain even when aggregators lag.
+
+## Results
+
+Paper trading, aggregate, from the first day of the desk to 21 Dec 2026:
+
+| Metric | Value |
+|---|---|
+| Entries | 111 |
+| 2x wins | 30 |
+| Rugs | 21 |
+| Net PnL | **+$45.12** on $10 virtual stakes |
+
+Headline quality metric: **win% minus rug%** (the spread), tracked daily and on a rolling 3-day window. Findings that changed the gates include the 30–60 minute age dead zone (now deferred) and dev wallets with more than 20 prior mints being strongly negative (now a hard gate).
+
+## Project Structure
+
+```
+solana-memecoin-desk/
+├── README.md
+├── LICENSE
+├── .env.example
+├── .gitignore
+├── .github/
+│   ├── FUNDING.yml
+│   └── ISSUE_TEMPLATE/
+├── docs/
+│   └── HOW-IT-RUNS.md        # how the live desk is wired together
+└── scripts/
+    ├── # Discovery watchers (cheap pre-filter, JSON out)
+    ├── gmgn_watch.py
+    ├── gmgn_hourly_snapshot.py
+    ├── anaxer_watch.py
+    ├── defined_watch.py
+    ├── migration_listener.py # pump.fun graduation listener (WebSocket)
+    ├── migration_watch.py
+    ├── top20_recheck_watch.py# deferred rechecks (concentration, age)
+    ├── # Verification helpers
+    ├── bubblemaps.py         # holder clusters
+    ├── jupiter.py            # dev history / devMints
+    ├── goplus.py             # security flags
+    ├── snipers_bundlers.py   # DIY sniper/bundler shares
+    ├── onchain_fallback.py   # RPC verification when indexers lag
+    ├── # Positions & exits
+    ├── positions_store.py    # locked, atomic positions store
+    ├── position_watch.py     # open-position exit checks
+    ├── rug_watch_daemon.py   # vault-reserve rug watch (WebSocket)
+    ├── suppression.py        # skip/defer bookkeeping
+    └── # Learning & instrumentation
+        ├── confidence_score.py
+        ├── shadow_track.py
+        └── learning_report.py
+```
+
+Scripts stay in one flat `scripts/` folder on purpose: they import each other directly, with no package setup and no pip dependencies (pure Python 3 standard library).
+
+## How It Runs
+
+Scheduled watchers poll discovery sources, apply a cheap pre-filter, and emit JSON; a separate verification step runs the full gate stack before any paper entry is booked. Exit monitoring runs continuously. See [docs/HOW-IT-RUNS.md](docs/HOW-IT-RUNS.md) for the full picture.
+
+## Installation
+
+```bash
+git clone https://github.com/Balha17/solana-memecoin-desk.git
+cd solana-memecoin-desk
+cp .env.example .env   # fill in your own free API keys
+export $(grep -v '^#' .env | xargs)
+```
+
+Pure Python 3 standard library — nothing to `pip install`.
+
+Free API keys used (all optional; each source degrades to "unverified", never to a pass): Helius, Alchemy, Anaxer, Defined/Codex. DexScreener, Jupiter, Bubblemaps and GoPlus are keyless.
+
+State (positions, suppression, tracking) is written under `~/hooks/state/` by default; override paths via the environment variables in `.env.example`.
+
+## Usage
+
+```bash
+python3 scripts/gmgn_watch.py          # one discovery poll, JSON out
+python3 scripts/migration_listener.py  # graduation listener daemon
+python3 scripts/position_watch.py      # open-position exit check
+python3 scripts/learning_report.py     # gate/outcome analysis from your ledger
+```
+
+Wire the watchers to your own scheduler (cron, systemd timers, or an agent framework) and your own notification channel.
+
+## Disclaimer
+
+Not financial advice. This is a **paper-trading** research system: no real money, no wallet, no real trades. Memecoins are extremely risky and most go to zero — 21 of our 111 paper entries rugged despite every gate passing. This repo is published for education and transparency about the process.
+
+**Never enter a wallet private key or seed phrase into any bot, including forks of this one.** Any "trading bot" that asks for your keys in a config file is a drainer. This code will never ask for them.
+
+## License
+
+MIT — see [LICENSE](LICENSE).
+
+---
+
+## Support
+
+If this project helped you, or you just like watching a memecoin desk learn in public, you can support the work:
+
+
+- EVM (ETH / USDT / any EVM chain): `0x5f6eF1E6818Bf5F73DD6384FE0A1CD8026661e62`
+- Solana (SOL): `ve299nN4cfLwmxqNeRtr26T44FHtQV2gyeYvwkdj8jP`
+- X: [@HammamiMedHedi](https://x.com/HammamiMedHedi)
+- GitHub: [Balha17](https://github.com/Balha17)

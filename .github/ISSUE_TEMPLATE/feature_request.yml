@@ -1,0 +1,12 @@
+name: Feature request
+description: An idea for a gate, watcher or analysis improvement
+title: "[idea] "
+labels: [enhancement]
+body:
+  - type: textarea
+    id: idea
+    attributes:
+      label: The idea
+      description: What should change, and what evidence supports it?
+    validations:
+      required: true

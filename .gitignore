@@ -1,0 +1,10 @@
+.env
+__pycache__/
+*.pyc
+*.bak*
+state/
+logs/
+*.log
+positions.json
+trade-ledger.jsonl
+paper-trading-log.md

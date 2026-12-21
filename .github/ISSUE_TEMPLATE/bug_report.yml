@@ -1,0 +1,17 @@
+name: Bug report
+description: Something in the desk scripts is broken
+title: "[bug] "
+labels: [bug]
+body:
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened?
+      description: What did you run, what did you expect, what happened instead?
+    validations:
+      required: true
+  - type: textarea
+    id: logs
+    attributes:
+      label: Output / logs
+      description: Paste the script output. Never paste API keys, private keys or seed phrases.
