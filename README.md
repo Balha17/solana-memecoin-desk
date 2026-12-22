@@ -19,8 +19,9 @@ Built and run by [Balha17](https://github.com/Balha17). This code never holds a 
   - **Insiders & snipers:** insider-held supply cap; sniper and bundler shares computed DIY from on-chain signatures.
   - **Dev history:** dev-held supply cap plus a hard cap on the dev's prior mint count (**devMints rule**) — serial launchers are blocked and their outcomes tracked.
   - **Liquidity safety:** main-pool LP burned or locked, no mint/freeze authority, no danger flags.
-  - **Tape & age rules:** holders and liquidity rising together, dump/rollover guards, very fresh tokens deferred, and the **30–60 minute age dead zone deferred** to a recheck after 60 minutes (0 wins in 12 entries in our data).
-- **Cheap script-side discovery** — pollers filter DexScreener / GeckoTerminal / Jupiter / Anaxer / Defined feeds and only wake the verifier on a plausible candidate. When sources disagree, the authoritative check decides: figures are never averaged and the friendlier number is never picked.
+  - **Tape & age rules:** holders and liquidity rising together, dump/rollover guards, and an **age focus of 1–30 minutes**, enforced script-side in the cheap filter: tokens under 5 minutes are deferred while the holder book forms, and known age ≥30 minutes never enters. In our data the under-30-minute window produced 27 of 30 wins; 30–60 minutes produced 0 wins in 12 entries, and over-60-minute entries returned only about $0.54 each.
+  - **Dispersion-chain recheck:** a Top20-only fail gets a recheck, and if the second check is still Top20-only but the fresh on-chain votes are both ≤31.5% and falling while holders, market cap and liquidity rise together, one third recheck runs about 2 minutes later. The Top20 cap itself stays ≤30% — accuracy, not loosening. Reviewed after 10 chain cases.
+- **Cheap script-side discovery, fast feeds** — script pollers check Jupiter keyless (trending/organic boards and recent pools), DexScreener (boosts/profiles) and GeckoTerminal (trending/new pools) every 60 seconds, apply the cheap filter, and only wake the verifier on a plausible candidate. Quota-limited feed polling (Anaxer graduations, Defined/Codex trending) was removed; those sources are now on-demand verification legs only. Dead code from retired experiments was deleted from the live desk. When sources disagree, the authoritative check decides: figures are never averaged and the friendlier number is never picked.
 - **Portfolio rules** — max two concurrent positions, second slot only for a candidate passing 100% of gates; sell 100% at 2x; -40% stop; early exit on dump prints or holders + liquidity falling together; no revenge trade after a rug; no same-day re-entry after a dump/stop exit.
 - **Fast verification (Speed V2)** — fast data legs run in parallel, decisive fails (like devMints) short-circuit before expensive checks, and the entry re-poll is 15 seconds: target under a minute from wake to verdict on decisive fails, with no gate loosened.
 - **Learning loop** — every entry, exit, miss and save is logged in a structured ledger and audited nightly. Gate-blocked candidates have their outcomes tracked and reviewed after 10 cases; tightening is proposed only for buckets with enough evidence — one measured fix at a time.
@@ -39,7 +40,7 @@ Tracked live, aggregate, from the first day of the desk to 22 Dec 2026, scaled t
 | Rugs | 22 (19%) |
 | Net PnL | **+$315.70** (scaled) |
 
-Headline quality metric: **win% minus rug%** (the spread), tracked daily and on a rolling 3-day window. Findings that changed the gates include the 30–60 minute age dead zone (now deferred) and dev wallets with more than 20 prior mints being strongly negative (now a hard gate).
+Headline quality metric: **win% minus rug%** (the spread), tracked daily and on a rolling 3-day window. Findings that changed the gates include the 30–60 minute age dead zone (0 wins in 12 entries; entries are now focused on the 1–30 minute window) and dev wallets with more than 20 prior mints being strongly negative (now a hard gate).
 
 ## Project Structure
 
@@ -56,11 +57,9 @@ solana-memecoin-desk/
 │   └── HOW-IT-RUNS.md        # how the live desk is wired together
 └── scripts/
     ├── # Discovery watchers (cheap pre-filter, JSON out)
-    ├── gmgn_watch.py
+    ├── gmgn_watch.py         # 60s fast feeds: Jupiter keyless, DexScreener, GeckoTerminal
     ├── gmgn_hourly_snapshot.py
-    ├── anaxer_watch.py
-    ├── defined_watch.py
-    ├── top20_recheck_watch.py# deferred rechecks (concentration, age)
+    ├── top20_recheck_watch.py# deferred rechecks (concentration dispersion chain)
     ├── # Verification helpers
     ├── bubblemaps.py         # holder clusters
     ├── jupiter.py            # dev history / devMints
@@ -92,7 +91,7 @@ export $(grep -v '^#' .env | xargs)
 
 Pure Python 3 standard library — nothing to `pip install`.
 
-Free API keys used (all optional; each source degrades to "unverified", never to a pass): Helius, Alchemy, Anaxer, Defined/Codex. DexScreener, Jupiter, Bubblemaps and GoPlus are keyless.
+Free API keys used (all optional; each source degrades to "unverified", never to a pass): Helius and Alchemy for verification; Anaxer and Defined/Codex only as on-demand verification legs, not feed pollers. DexScreener, Jupiter, GeckoTerminal, Bubblemaps and GoPlus are keyless.
 
 State (positions, suppression, tracking) is written under `~/hooks/state/` by default; override paths via the environment variables in `.env.example`.
 
